@@ -1,15 +1,28 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import health
+from app.api import cases, health
 from app.config import get_settings
 from app.models.errors import ErrorBody, ErrorEnvelope
+from app.services.store import InMemoryCaseStore, load_seed
 
 settings = get_settings()
 
-app = FastAPI(title="PV Case Review API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    store = InMemoryCaseStore()
+    store.seed(load_seed(settings.seed_file))
+    app.state.case_store = store
+    yield
+
+
+app = FastAPI(title="PV Case Review API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -47,3 +60,4 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> JSONRe
 
 
 app.include_router(health.router)
+app.include_router(cases.router)
