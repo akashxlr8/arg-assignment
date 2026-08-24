@@ -18,12 +18,14 @@ service-wide, not just to the case endpoints that currently exist.
   for 400/404. A `RequestValidationError` handler overrides the default and
   re-emits it inside the same envelope other errors use.
 - **One error shape everywhere:** `{"error": {"code", "message", "details"}}`.
-  Both the validation handler and a generic `HTTPException` handler funnel
-  into it, so a caller (ops script, frontend, curl) only ever parses errors
-  one way. Route handlers that want a specific `code` raise
-  `HTTPException(status_code, detail={"code": ..., "message": ...})`; the
-  handler recognizes that shape and reuses it verbatim. Anything else falls
-  back to `code: "http_error"`.
+  The `HTTPException` handler is registered on `starlette.exceptions.HTTPException`
+  (not `fastapi.HTTPException`), which catches both FastAPI's subclass and
+  Starlette's own exceptions (e.g., 404 for unmatched routes). Both the
+  validation handler and HTTP handler funnel into the same envelope, so a
+  caller (ops script, frontend, curl) only ever parses errors one way. Route
+  handlers that want a specific `code` raise `HTTPException(status_code,
+  detail={"code": ..., "message": ...})`; the handler recognizes that shape
+  and reuses it verbatim. Anything else falls back to `code: "http_error"`.
 - **CORS is a permissive localhost regex** (`http://(localhost|127\.0\.0\.1):\d+`),
   not a fixed origin list. Phase 2 is a live 45-minute frontend build and the
   dev server's port isn't known ahead of time — a hardcoded origin would risk
@@ -47,7 +49,8 @@ service-wide, not just to the case endpoints that currently exist.
    - `RequestValidationError` → `400` with `code: "validation_error"`,
      `message: "Request failed validation."`, `details` set to Pydantic's raw
      `exc.errors()` list.
-   - `HTTPException` → passes through `exc.status_code`; unpacks `code`/
+   - `starlette.exceptions.HTTPException` (catches both FastAPI's subclass and
+     Starlette's own 404s) → passes through `exc.status_code`; unpacks `code`/
      `message` from `exc.detail` if it's a dict shaped that way, otherwise
      falls back to `code: "http_error"`, `message: str(exc.detail)`.
 4. Includes the `health` and `cases` routers.
@@ -100,17 +103,15 @@ PV_CORS_ORIGIN_REGEX='http://localhost:3000' uv run uvicorn app.main:app --port 
 - `GET /health` returns `200` with `{"status": "ok"}`.
 - An `OPTIONS` preflight from `http://localhost:5173` gets back a matching
   `access-control-allow-origin` header.
+- An unmatched route (e.g., `GET /not-a-route`) returns `404` with the shared
+  error envelope (`{"error": {"code": "http_error", "message": ..., "details": []}}`).
+  This regression test confirms that Starlette's own 404 responses are caught
+  by the global exception handler (see "Error handling" in "Why it works this way").
 
 `backend/tests/conftest.py` provides the shared `client` fixture, using
 `with TestClient(app) as c: yield c` specifically so the lifespan handler
 (and therefore store seeding) runs under test — a plain `TestClient(app)`
 would not trigger it.
-
-No dedicated test yet exercises the `RequestValidationError` → 400 path or
-the generic `HTTPException` fallback (`code: "http_error"`), since no current
-endpoint accepts a request body that FastAPI would reject before reaching
-application code. That gap is expected to close once `POST` endpoints land
-(1A.4/1A.5 in the build plan).
 
 ## Known limits
 
