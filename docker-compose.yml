@@ -1,0 +1,46 @@
+# Single-service stack for the PV Case Review API.
+#
+# No database or cache service: the backend keeps all state in process memory
+# (see the "State is in-memory" warning in the README Operations runbook), so
+# there is nothing for a dependency to store. ops/backup.sh and ops/restore.sh
+# fill that gap instead.
+#
+# Usage: ./ops/run.sh start   (or: docker compose up -d)
+
+services:
+  pv-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: pv-api:local
+    container_name: pv-api
+    ports:
+      # Host 8080 is the convention used by the README, docs/, and ops scripts.
+      # The container port is fixed by the uvicorn CMD in the Dockerfile.
+      - "8080:8080"
+    environment:
+      # Only two knobs exist (app/config.py, env_prefix "PV_"). The CORS regex
+      # is restated here so it is visible to an operator who needs to widen it
+      # for a frontend served from something other than localhost.
+      PV_CORS_ORIGIN_REGEX: 'http://(localhost|127\.0\.0\.1):\d+'
+    healthcheck:
+      # The runtime image is python:3.12-slim — it has no curl and no wget, so
+      # the probe uses the interpreter that is already present. urlopen raises
+      # on a non-2xx status, which exits non-zero on its own.
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3).status == 200 else 1)
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      # Give uvicorn and the lifespan seed a moment before the first probe, so a
+      # slow start is not reported as an unhealthy container.
+      start_period: 5s
+    restart: unless-stopped
+    # The process writes nothing to disk; make that explicit and enforced.
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
