@@ -31,6 +31,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   (no version bump). Creates case if absent.
 - Both merge/upsert endpoints tested via 5 integration tests in
   `test_api_cases.py`
+- Phase 1B operability tooling. Multi-stage `Dockerfile` (builder/test/runtime)
+  producing a ~164MB image that runs as non-root uid 1001 with a read-only
+  filesystem; both base images pinned by digest. `docker-compose.yml` with a
+  healthcheck that probes `/health` using the interpreter already in the image
+  (the slim runtime has no `curl`)
+- `ops/run.sh` lifecycle script — `build`, `start`, `stop`, `restart`, `test`,
+  `logs`, `status`, `clean`. `start` blocks until the container reports healthy
+  and dumps recent logs on failure, so a zero exit means the service is really
+  serving. `status` additionally probes from the host, catching broken port
+  publishing that an in-container healthcheck cannot see
+- `ops/backup.sh` — enumerates cases via `GET /cases`, fetches each in full,
+  and writes one timestamped document under `backups/`. Staged and atomically
+  renamed into place so a half-written backup is never visible; aborts without
+  writing if any single case fails to fetch. Logs to stderr with UTC
+  timestamps and emits only the file path on stdout, making it cron-safe
+- `ops/restore.sh` — replays a backup through `POST /cases`, with `--dry-run`
+  that makes no write requests. Validates the entire file before the first
+  write, and is idempotent by virtue of the store's upsert semantics
+- `Makefile` with self-documenting `help`, delegating to `ops/`, plus `verify`
+  (runs `bash -n` and shellcheck without needing Docker)
+- README "Operations" runbook: build/deploy, health verification,
+  backup/restore, failed-startup debugging, first checks when requests fail,
+  and the shared script exit-code table
+- `.dockerignore` and `.gitattributes` (enforces LF endings, since these
+  scripts are authored on Windows but run in Linux containers)
 
 ### Changed
 - Validation errors return `400` with the shared error envelope instead of
