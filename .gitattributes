@@ -1,0 +1,14 @@
+# Normalise to LF for everything Git treats as text. These files are authored on
+# Windows but executed by bash — inside Linux containers and in Git Bash — where
+# a CRLF shebang fails with the opaque:
+#   /usr/bin/env: 'bash\r': No such file or directory
+* text=auto eol=lf
+
+*.sh        text eol=lf
+Dockerfile  text eol=lf
+Makefile    text eol=lf
+*.json      text eol=lf
+*.yml       text eol=lf
+
+# Keep the Claude Code session log byte-exact; it is evaluated as-is.
+*.jsonl -text

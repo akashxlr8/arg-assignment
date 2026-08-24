@@ -1,0 +1,38 @@
+# Everything here is matched relative to the build context (the repo root).
+# Keep this tight: a fat context slows every build and busts the cache when
+# unrelated files change.
+#
+# NOTE: backend/app/data/ must NOT be excluded. app/config.py resolves the seed
+# file relative to its own module path, so case_v1.json ships inside the image.
+
+# VCS and tooling metadata
+.git
+.gitignore
+.gitattributes
+.github
+.claude
+
+# Python build artifacts and local virtualenvs
+**/__pycache__
+**/*.py[cod]
+**/*.egg-info
+**/.venv
+**/.pytest_cache
+**/.ruff_cache
+
+# Other phases and generated output — not part of the backend image
+frontend
+docs
+backups
+node_modules
+
+# Ops tooling runs on the host, never inside the image
+ops
+Makefile
+Dockerfile
+.dockerignore
+docker-compose.yml
+
+# Docs and local notes
+*.md
+mail.md
