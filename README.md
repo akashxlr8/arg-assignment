@@ -12,11 +12,11 @@ unchanged. Full rationale lives in `backend/README.md` (pending).
 
 ## Status
 
-Backend scaffold, error/CORS handling, and case read endpoints are built and
-tested (`backend/`). The follow-up merge engine, ops write endpoint, and
-reviewer queries are designed but not yet implemented. `ops/` and `frontend/`
-are empty. See [docs/README.md](docs/README.md) and
-[CHANGELOG.md](CHANGELOG.md) for specifics.
+Backend Phase 1A is complete: FastAPI app, case read/write/merge endpoints,
+pure merge engine with 18 unit tests, ops idempotent upsert, and uniform error
+envelope (now fixed to catch Starlette's own 404s). All endpoints tested. `ops/`
+and `frontend/` (Phases 1B and 2) are empty. See [docs/README.md](docs/README.md)
+and [CHANGELOG.md](CHANGELOG.md) for details.
 
 ## Repository structure
 
@@ -59,8 +59,8 @@ curl -s http://localhost:8080/cases/PV-2026-0451
 | GET | `/health` | implemented | liveness check |
 | GET | `/cases` | implemented | ops-facing enumeration of latest versions |
 | GET | `/cases/{case_id}` | implemented | full annotated case; 404 envelope if unknown |
-| POST | `/cases/{case_id}/follow-ups` | planned | merge a follow-up payload with diff annotations |
-| POST | `/cases` | planned | ops snapshot upsert (for restore) |
+| POST | `/cases/{case_id}/follow-ups` | implemented | merge follow-up payload, return merged case with diff annotations (status: new/overridden/unchanged, carried_forward) |
+| POST | `/cases` | implemented | ops snapshot upsert (idempotent, for restore); create case if absent |
 | POST | `/queries` | planned | raise a reviewer query on a field |
 | GET | `/queries?caseId=` | planned | list queries for a case |
 
