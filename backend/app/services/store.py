@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 from app.models.case import AnnotatedField, CaseSnapshot
+from app.models.query import Query
 
 
 class CaseNotFoundError(Exception):
@@ -41,6 +42,19 @@ class InMemoryCaseStore:
 
     def has_case(self, case_id: str) -> bool:
         return case_id in self._versions
+
+
+class InMemoryQueryStore:
+    """Holds reviewer queries, keyed by case_id, in creation order."""
+
+    def __init__(self) -> None:
+        self._queries: dict[str, list[Query]] = {}
+
+    def add(self, query: Query) -> None:
+        self._queries.setdefault(query.case_id, []).append(query)
+
+    def list_for_case(self, case_id: str) -> list[Query]:
+        return list(self._queries.get(case_id, []))
 
 
 def load_seed(path: Path) -> CaseSnapshot:

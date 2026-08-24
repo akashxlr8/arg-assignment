@@ -2,15 +2,16 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api import cases, health
+from app.api import cases, health, queries
 from app.config import get_settings
 from app.models.errors import ErrorBody, ErrorEnvelope
-from app.services.store import InMemoryCaseStore, load_seed
+from app.services.store import InMemoryCaseStore, InMemoryQueryStore, load_seed
 
 settings = get_settings()
 
@@ -20,6 +21,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     store = InMemoryCaseStore()
     store.seed(load_seed(settings.seed_file))
     app.state.case_store = store
+    app.state.query_store = InMemoryQueryStore()
     yield
 
 
@@ -46,7 +48,9 @@ async def validation_exception_handler(
 ) -> JSONResponse:
     return JSONResponse(
         status_code=400,
-        content=_envelope("validation_error", "Request failed validation.", exc.errors()),
+        content=_envelope(
+            "validation_error", "Request failed validation.", jsonable_encoder(exc.errors())
+        ),
     )
 
 
@@ -62,3 +66,4 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException) 
 
 app.include_router(health.router)
 app.include_router(cases.router)
+app.include_router(queries.router)
