@@ -16,8 +16,16 @@ class InMemoryCaseStore:
     def __init__(self) -> None:
         self._versions: dict[str, list[CaseSnapshot]] = {}
 
-    def seed(self, snapshot: CaseSnapshot) -> None:
+    def upsert(self, snapshot: CaseSnapshot) -> None:
+        """Ops-facing snapshot replace: overwrites all stored history for this case_id.
+
+        Calling this with the same snapshot twice is a no-op — that idempotency is
+        what makes restore.sh safe to re-run.
+        """
         self._versions[snapshot.case_id] = [snapshot]
+
+    def seed(self, snapshot: CaseSnapshot) -> None:
+        self.upsert(snapshot)
 
     def latest(self, case_id: str) -> CaseSnapshot:
         versions = self._versions.get(case_id)
