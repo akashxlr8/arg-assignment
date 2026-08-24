@@ -118,6 +118,15 @@ def test_unchanged_value_keeps_stored_confidence_and_source_when_omitted(stored)
     assert field.source == "p.2"
 
 
+def test_unchanged_value_explicit_null_confidence_and_source_clear_stored_value(stored):
+    follow_up = FollowUpRequest(
+        sections={"patient": {"age": FieldInput(value=63, confidence=None, source=None)}}
+    )
+    field = merge_case(stored, follow_up).sections["patient"]["age"]
+    assert field.confidence is None
+    assert field.source is None
+
+
 def test_whitespace_only_difference_is_unchanged(stored):
     follow_up = FollowUpRequest(
         sections={
@@ -175,3 +184,10 @@ def test_case_metadata_overridden_when_follow_up_supplies_it(stored):
     assert merged.case_classification == "non-significant"
     assert merged.extracted_at == "2026-02-01T00:00:00Z"
     assert merged.source_document == "source.pdf"
+
+
+def test_case_metadata_explicit_null_clears_stored_value(stored):
+    follow_up = FollowUpRequest(sections={}, case_classification=None)
+    merged = merge_case(stored, follow_up)
+    assert merged.case_classification is None
+    assert merged.extracted_at == "2026-01-01T00:00:00Z"

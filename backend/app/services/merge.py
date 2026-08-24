@@ -31,12 +31,11 @@ def _merge_field(stored: AnnotatedField | None, incoming: FieldInput | None) -> 
         )
 
     if _values_equal(stored.value, incoming.value):
+        fields_set = incoming.model_fields_set
         return AnnotatedField(
             value=incoming.value,
-            confidence=incoming.confidence
-            if incoming.confidence is not None
-            else stored.confidence,
-            source=incoming.source if incoming.source is not None else stored.source,
+            confidence=incoming.confidence if "confidence" in fields_set else stored.confidence,
+            source=incoming.source if "source" in fields_set else stored.source,
             status="unchanged",
         )
 
@@ -70,17 +69,18 @@ def merge_case(stored: CaseSnapshot, follow_up: FollowUpRequest) -> CaseSnapshot
             for field_name in _ordered_union(list(stored_fields), list(incoming_fields))
         }
 
+    meta_fields_set = follow_up.model_fields_set
     return CaseSnapshot(
         case_id=stored.case_id,
         version=stored.version + 1,
         case_classification=follow_up.case_classification
-        if follow_up.case_classification is not None
+        if "case_classification" in meta_fields_set
         else stored.case_classification,
         extracted_at=follow_up.extracted_at
-        if follow_up.extracted_at is not None
+        if "extracted_at" in meta_fields_set
         else stored.extracted_at,
         source_document=follow_up.source_document
-        if follow_up.source_document is not None
+        if "source_document" in meta_fields_set
         else stored.source_document,
         sections=sections,
         missing_fields=follow_up.missing_fields,
