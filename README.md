@@ -13,8 +13,9 @@ unchanged. Full rationale lives in `backend/README.md` (pending).
 ## Status
 
 Backend Phase 1A is complete: FastAPI app, case read/write/merge endpoints,
-pure merge engine with 18 unit tests, ops idempotent upsert, and uniform error
-envelope (now fixed to catch Starlette's own 404s). All endpoints tested.
+reviewer query endpoints, pure merge engine, ops idempotent upsert, and a
+uniform error envelope (now also safe against non-serializable validator
+errors). 40 tests total: 18 merge + 11 case + 8 query + 3 health/CORS.
 Phase 1B is complete: the service is containerised and driven by `ops/run.sh`,
 with backup/restore tooling and the [Operations](#operations) runbook below.
 `frontend/` (Phase 2) is empty. See [docs/README.md](docs/README.md)
@@ -25,9 +26,9 @@ and [CHANGELOG.md](CHANGELOG.md) for details.
 ```
 backend/            FastAPI service (Phase 1A) — see backend/README.md (pending)
   app/
-    api/            Route handlers (health, cases)
-    models/         Pydantic request/response/error models
-    services/       Store and (future) merge logic
+    api/            Route handlers (health, cases, queries)
+    models/         Pydantic request/response/error models (case, query, error)
+    services/       Store (case, query) and merge logic
     data/           Bootstrap seed (copy of case_v1.json)
   tests/            pytest suite
 ops/                Operability tooling (Phase 1B)
@@ -69,8 +70,8 @@ curl -s http://localhost:8080/cases/PV-2026-0451
 | GET | `/cases/{case_id}` | implemented | full annotated case; 404 envelope if unknown |
 | POST | `/cases/{case_id}/follow-ups` | implemented | merge follow-up payload, return merged case with diff annotations (status: new/overridden/unchanged, carried_forward) |
 | POST | `/cases` | implemented | ops snapshot upsert (idempotent, for restore); create case if absent |
-| POST | `/queries` | planned | raise a reviewer query on a field |
-| GET | `/queries?caseId=` | planned | list queries for a case |
+| POST | `/queries` | implemented | raise a reviewer query on a field; validates field path and case existence; auto-generates UUID and timestamp |
+| GET | `/queries?caseId=` | implemented | list queries for a case in creation order; 400 if caseId missing, 404 if case unknown |
 
 ## Operations
 
@@ -331,4 +332,5 @@ make verify          # bash -n + shellcheck on all three scripts; no Docker need
 
 - [docs/README.md](docs/README.md) — index of all feature docs
 - [docs/backend-service-foundations.md](docs/backend-service-foundations.md) — app scaffold, error envelope, CORS
-- [docs/backend-case-api.md](docs/backend-case-api.md) — case models, store, bootstrap, read endpoints
+- [docs/backend-case-api.md](docs/backend-case-api.md) — case models, store, bootstrap, merge and upsert endpoints
+- [docs/backend-queries-api.md](docs/backend-queries-api.md) — reviewer queries, field validation, query storage

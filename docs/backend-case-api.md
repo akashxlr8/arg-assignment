@@ -12,10 +12,8 @@ On startup, the service loads the bundled seed document as case
 `GET /cases` (ops-facing enumeration), `GET /cases/{case_id}` (full annotated
 case for reviewer), `POST /cases/{case_id}/follow-ups` (merges a follow-up
 extraction with diff annotations), and `POST /cases` (ops snapshot upsert for
-restore idempotency).
-
-Reviewer queries (`POST /queries`, `GET /queries`) are designed but not yet
-implemented.
+restore idempotency). See [backend-queries-api](backend-queries-api.md) for
+reviewer query creation and listing.
 
 ## Why it works this way
 
@@ -269,12 +267,22 @@ function, covering the entire merge semantics:
 - Input immutability
 - `change_summary` computation
 
-`backend/tests/test_api_cases.py` — 5 endpoint integration tests:
+`backend/tests/test_api_cases.py` — 11 endpoint integration tests:
+- Bootstrap case present with proper annotations (v1, every field `status:
+  "unchanged"`, real seed values asserted)
+- 404 on unknown case for `GET /cases/{id}`
+- `GET /cases` lists bootstrap case with thin projection (id, version, timestamp)
 - Follow-up merge, persists to store, subsequent `GET` matches merged result
-- 404 on unknown case for both follow-up and current `GET`
-- 400 `case_id_mismatch` when body's `case_id` disagrees with URL
+- Follow-up returns 404 on unknown case
+- Follow-up returns 400 `case_id_mismatch` when body's `case_id` disagrees
+  with URL
+- Backup round-trip: merge a follow-up (producing v2 with `overridden` and
+  `carried_forward` fields), then `GET → POST /cases → GET` and verify state is
+  byte-identical throughout
 - Ops upsert is idempotent (same snapshot twice, no version bump)
 - Ops upsert creates case if absent
+- Follow-up with confidence out of range (above 1.0 and below 0.0) returns 400
+  `validation_error`
 
 The `client` fixture in `tests/conftest.py` runs the app through its lifespan
 on every test, exercising the seed load path (JSON read → `AnnotatedField` /
@@ -282,8 +290,6 @@ on every test, exercising the seed load path (JSON read → `AnnotatedField` /
 
 ## Known limits
 
-- `POST /queries` (create reviewer query on a field) and `GET /queries`
-  (list queries for a case) are not implemented.
 - The store is process-local and unpersisted by design (per the brief); a
   restart loses any state beyond the seed. The ops `backup.sh` and
   `restore.sh` scripts (Phase 1B) will snapshot the in-memory state to disk

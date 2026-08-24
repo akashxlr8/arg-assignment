@@ -29,8 +29,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `POST /cases` endpoint: ops-facing idempotent snapshot upsert (used by
   `restore.sh` in Phase 1B); posting the same snapshot twice is a no-op
   (no version bump). Creates case if absent.
-- Both merge/upsert endpoints tested via 5 integration tests in
-  `test_api_cases.py`
+- Both merge/upsert endpoints tested via 11 integration tests in
+  `test_api_cases.py`, covering bootstrap annotations, round-trip persistence,
+  confidence validation, and idempotent upsert
+- Reviewer query endpoints (`POST /queries`, `GET /queries?caseId=`) with field
+  path resolution against the latest case version, UUID and timestamp per query,
+  and dual camelCase/snake_case wire naming — see
+  [backend-queries-api](docs/backend-queries-api.md)
+- Query models (`QueryCreate` request, `Query` response with auto-generated `id`
+  and `created_at`, open-status-only design)
+- Query in-memory store (`InMemoryQueryStore`, keyed by `case_id`, ordered by
+  creation)
+- 8 endpoint tests in `test_api_queries.py` covering round-trip, wire naming,
+  case/field validation, required parameters, and empty-list cases
 - Phase 1B operability tooling. Multi-stage `Dockerfile` (builder/test/runtime)
   producing a ~164MB image that runs as non-root uid 1001 with a read-only
   filesystem; both base images pinned by digest. `docker-compose.yml` with a
@@ -64,3 +75,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   instead of `fastapi.HTTPException`, so it catches both FastAPI's subclass
   and Starlette's own exceptions (e.g., 404 for unmatched routes). Prevents
   unmatched routes from bypassing the error envelope.
+
+### Fixed
+- Request validation error handler now wraps exception details in
+  `fastapi.encoders.jsonable_encoder()`, preventing 500 errors when a field
+  validator raises a standard exception (e.g., `ValueError`) with a
+  non-JSON-serializable context. Affected any validation error in the app;
+  now safely serializes all validator errors to the 400 error envelope.
