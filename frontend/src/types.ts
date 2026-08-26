@@ -43,6 +43,22 @@ export interface CaseSnapshot {
   change_summary: ChangeSummary
 }
 
+/**
+ * One row of GET /cases — a deliberately thin projection of the latest version
+ * of each case, so enumeration stays cheap. Anything richer needs the full
+ * GET /cases/{caseId}.
+ */
+export interface CaseSummary {
+  case_id: string
+  version: number
+  extracted_at: string | null
+}
+
+/** The envelope GET /cases returns. */
+export interface CaseListResponse {
+  cases: CaseSummary[]
+}
+
 /** A reviewer query as stored and returned by GET /queries. */
 export interface Query {
   id: string

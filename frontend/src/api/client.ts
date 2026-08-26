@@ -1,4 +1,4 @@
-import type { CaseSnapshot, Query } from '../types'
+import type { CaseListResponse, CaseSnapshot, Query } from '../types'
 
 /**
  * Thin fetch wrapper around the Phase 1 backend. The service runs on a fixed
@@ -35,6 +35,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   return body as T
+}
+
+/** Lists every case, latest version only. Returns the thin projection. */
+export function listCases(): Promise<CaseListResponse> {
+  return request<CaseListResponse>('/cases')
 }
 
 /** Fetches the most recent merged version of a case. */
