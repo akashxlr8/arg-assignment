@@ -140,6 +140,164 @@ p {
   color: #fff;
 }
 
+/* ---------- Toolbar ---------- */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.toolbar-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.toolbar-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* States plainly that this control does not save, rather than implying it does. */
+.toolbar-note {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--row-border);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+.toolbar-select {
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--surface);
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-width: 190px;
+}
+
+.toolbar-select:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 0;
+  border-color: var(--teal);
+}
+
+.toolbar-toggles {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-5);
+  padding-bottom: var(--space-1);
+}
+
+.toolbar-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.toolbar-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue);
+  cursor: pointer;
+  margin: 0;
+}
+
+.toolbar-toggle input:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.toolbar-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #eaf5fb;
+  color: var(--blue);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Missing fields ---------- */
+
+.missing-banner {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--teal);
+  border-radius: var(--radius);
+}
+
+.missing-banner-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.missing-banner-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--teal);
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.missing-banner-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.missing-banner-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.missing-banner-list li {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--page-bg);
+  font-size: 13px;
+  color: var(--text);
+}
+
 /* ---------- Sections ---------- */
 
 .case-body {
@@ -558,6 +716,16 @@ p {
 /* ---------- Narrow screens ---------- */
 
 @media (max-width: 900px) {
+  .toolbar {
+    align-items: flex-start;
+  }
+
+  .toolbar-toggles {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
   .field-header {
     display: none;
   }

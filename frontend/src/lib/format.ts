@@ -72,3 +72,21 @@ export function formatTimestamp(value: string | null): string {
     timeStyle: 'short',
   })
 }
+
+/**
+ * Renders one `missing_fields` entry.
+ *
+ * The backend types the array loosely, so a follow-up may hand back plain field
+ * names or objects describing them. Anything unrecognised is stringified rather
+ * than dropped — a field the AI could not find is exactly the thing a reviewer
+ * must not silently lose.
+ */
+export function missingFieldLabel(entry: unknown): string {
+  if (typeof entry === 'string') return fieldLabel(entry)
+  if (entry && typeof entry === 'object') {
+    const record = entry as Record<string, unknown>
+    const name = record.field ?? record.path ?? record.name
+    if (typeof name === 'string') return fieldLabel(name)
+  }
+  return JSON.stringify(entry)
+}
