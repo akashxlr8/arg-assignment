@@ -24,6 +24,7 @@
   --page-bg: #f4f6f9;
   --surface: #ffffff;
   --border: #e4e7ec;
+  --row-border: #f2f4f7;
   --text: #1d2939;
   --text-muted: #667085;
 
@@ -35,7 +36,14 @@
   --space-5: 24px;
   --space-6: 32px;
   --radius: 10px;
-  --radius-sm: 6px;
+
+  /* Field row columns. Kept compact rather than stretched to the page width so
+     label, value, confidence and source read as one cluster, which leaves room
+     for the previous-value pane on conflict rows without breaking alignment. */
+  --col-label: 170px;
+  --col-value: 230px;
+  --col-confidence: 68px; /* fits a 100% badge without spilling into source */
+  --col-source: 68px;
 
   --sans: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -71,9 +79,9 @@ p {
 /* ---------- Layout ---------- */
 
 .app {
-  max-width: 1080px;
+  max-width: 960px;
   margin: 0 auto;
-  padding: var(--space-6) var(--space-5) var(--space-6);
+  padding: var(--space-6) var(--space-5);
 }
 
 /* ---------- Case header ---------- */
@@ -101,7 +109,7 @@ p {
 
 .case-title h1 {
   color: #fff;
-  font-size: 30px;
+  font-size: 28px;
   font-family: var(--mono);
   letter-spacing: -0.02em;
   margin-top: var(--space-1);
@@ -152,13 +160,13 @@ p {
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-3) var(--space-5);
   border-bottom: 1px solid var(--border);
   background: #fbfcfd;
 }
 
 .section-header h2 {
-  font-size: 16px;
+  font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -170,6 +178,8 @@ p {
 
 /* ---------- Field rows ---------- */
 
+/* Every row — conflict or not — uses the same grid. Conflict rows fill the
+   trailing column that unchanged rows simply leave empty. */
 .field-list {
   display: flex;
   flex-direction: column;
@@ -177,11 +187,16 @@ p {
 
 .field-row {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr) 76px 92px;
+  grid-template-columns:
+    var(--col-label)
+    minmax(0, var(--col-value))
+    var(--col-confidence)
+    var(--col-source)
+    minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-3);
   padding: var(--space-3) var(--space-5);
-  border-bottom: 1px solid #f2f4f7;
+  border-bottom: 1px solid var(--row-border);
 }
 
 .field-row:last-child {
@@ -204,7 +219,43 @@ p {
   font-family: var(--mono);
   font-size: 12px;
   color: var(--text-muted);
-  text-align: right;
+  white-space: nowrap;
+}
+
+/* ---------- Conflict view (overridden fields) ---------- */
+
+.field-row-conflict {
+  background: #f7fbfd;
+  box-shadow: inset 3px 0 0 var(--blue);
+}
+
+.field-row-conflict .field-value {
+  font-weight: 600;
+}
+
+/* The value this follow-up replaced, dimmed so the new value stays primary. */
+.conflict-previous {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-left: var(--space-4);
+  border-left: 1px solid #d9e6ee;
+  opacity: 0.8;
+}
+
+.conflict-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.field-value-previous {
+  font-size: 15px;
+  color: var(--text-muted);
+  word-break: break-word;
 }
 
 /* ---------- Confidence badge ---------- */
@@ -212,14 +263,15 @@ p {
 .confidence-badge {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 5px;
   justify-self: start;
-  padding: 2px var(--space-2);
+  padding: 2px 7px;
   border-radius: 999px;
   border: 1px solid;
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .confidence-dot {
@@ -227,6 +279,7 @@ p {
   height: 6px;
   border-radius: 50%;
   background: currentColor;
+  flex: none;
 }
 
 .confidence-low {
@@ -271,23 +324,21 @@ p {
 
 /* ---------- Narrow screens ---------- */
 
-@media (max-width: 720px) {
+@media (max-width: 780px) {
   .field-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: var(--space-1);
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    row-gap: var(--space-2);
   }
 
-  .field-label,
-  .field-value {
+  .field-label {
     grid-column: 1 / -1;
   }
 
-  .confidence-badge {
-    grid-column: 1;
-  }
-
-  .field-source {
-    grid-column: 2;
-    text-align: right;
+  .conflict-previous {
+    grid-column: 1 / -1;
+    padding-left: 0;
+    padding-top: var(--space-2);
+    border-left: none;
+    border-top: 1px solid #d9e6ee;
   }
 }
