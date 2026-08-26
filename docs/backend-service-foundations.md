@@ -53,7 +53,7 @@ service-wide, not just to the case endpoints that currently exist.
      Starlette's own 404s) → passes through `exc.status_code`; unpacks `code`/
      `message` from `exc.detail` if it's a dict shaped that way, otherwise
      falls back to `code: "http_error"`, `message: str(exc.detail)`.
-4. Includes the `health` and `cases` routers.
+4. Includes the `health`, `cases`, and `queries` routers.
 
 `app/config.py` defines a single `Settings(BaseSettings)` with `env_prefix =
 "PV_"`: `seed_file` (default `app/data/case_v1.json`, resolved relative to

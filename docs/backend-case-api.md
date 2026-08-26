@@ -31,9 +31,8 @@ reviewer query creation and listing.
   **field_data)`, and constructs a `CaseSnapshot` from the result. If the seed
   file is malformed (missing a required key, confidence out of range), model
   validation raises and the app fails at startup rather than serving partial
-  or garbage data. This is deliberate — it is the failure mode the ops
-  runbook's "debugging a failed startup" section (not yet written) will
-  describe.
+  or garbage data. This is deliberate — it is the failure mode the README's
+  Operations runbook "debugging a failed startup" section describes.
 - **Confidence is range-validated (`0.0` to `1.0`) on every field**, both
   `FieldInput` and `AnnotatedField`. A confidence like `95` instead of `0.95`
   would silently break the frontend's confidence color-coding thresholds, so
@@ -292,5 +291,5 @@ on every test, exercising the seed load path (JSON read → `AnnotatedField` /
 
 - The store is process-local and unpersisted by design (per the brief); a
   restart loses any state beyond the seed. The ops `backup.sh` and
-  `restore.sh` scripts (Phase 1B) will snapshot the in-memory state to disk
-  for disaster recovery.
+  `restore.sh` scripts (Phase 1B) snapshot the in-memory state to disk for
+  disaster recovery.

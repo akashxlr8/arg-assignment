@@ -8,7 +8,7 @@ individual fields. Built per [BUILD_EXERCISE_BRIEF.md](BUILD_EXERCISE_BRIEF.md).
 **Approved deviation from the brief:** the brief specifies Java + Spring Boot;
 the backend here is **Python (FastAPI)** instead, by evaluator agreement.
 Endpoints, merge semantics, and ops/frontend requirements are otherwise
-unchanged. Full rationale lives in `backend/README.md` (pending).
+unchanged. Full rationale lives in [backend/README.md](backend/README.md).
 
 ## Status
 
@@ -24,7 +24,7 @@ and [CHANGELOG.md](CHANGELOG.md) for details.
 ## Repository structure
 
 ```
-backend/            FastAPI service (Phase 1A) — see backend/README.md (pending)
+backend/            FastAPI service (Phase 1A) — see backend/README.md
   app/
     api/            Route handlers (health, cases, queries)
     models/         Pydantic request/response/error models (case, query, error)
