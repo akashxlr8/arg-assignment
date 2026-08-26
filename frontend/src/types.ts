@@ -69,6 +69,11 @@ export interface Query {
   created_at: string
 }
 
+/** The envelope GET /queries returns: every query on one case, oldest first. */
+export interface QueryListResponse {
+  queries: Query[]
+}
+
 /** The backend's uniform error envelope: {"error": {code, message, details}}. */
 export interface ApiError {
   error: {

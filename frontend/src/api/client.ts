@@ -1,4 +1,9 @@
-import type { CaseListResponse, CaseSnapshot, Query } from '../types'
+import type {
+  CaseListResponse,
+  CaseSnapshot,
+  Query,
+  QueryListResponse,
+} from '../types'
 
 /**
  * Thin fetch wrapper around the Phase 1 backend. The service runs on a fixed
@@ -66,4 +71,16 @@ export function createQuery(input: QueryCreateInput): Promise<Query> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   })
+}
+
+/**
+ * Lists the queries already raised against a case, in creation order.
+ *
+ * A case response carries no query information, so this is the only way to
+ * recover which fields are already under query after a page reload.
+ */
+export function listQueries(caseId: string): Promise<QueryListResponse> {
+  return request<QueryListResponse>(
+    `/queries?caseId=${encodeURIComponent(caseId)}`,
+  )
 }

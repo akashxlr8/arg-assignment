@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { getCase } from '../api/client'
+import { getCase, listQueries } from '../api/client'
 import { MissingFieldsBanner } from '../components/MissingFieldsBanner'
 import { QueryModal } from '../components/QueryModal'
 import type { QueryTarget } from '../components/QueryModal'
@@ -49,9 +49,9 @@ function orderedSectionKeys(sections: CaseSnapshot['sections']): string[] {
  * source reference it came from.
  *
  * It also owns the Raise Query flow — which field is being challenged, and which
- * fields have been queried so far. Raised queries are tracked locally rather
- * than refetched: the case response does not carry them, and the reviewer only
- * needs to see that their own query landed.
+ * fields already carry a query. Queries live on their own endpoint, so that
+ * second set is read back from the backend on load and kept in step locally as
+ * new ones are raised.
  */
 export function CaseDetailScreen({ caseId, onBack }: CaseDetailScreenProps) {
   const [data, setData] = useState<CaseSnapshot | null>(null)
@@ -66,11 +66,19 @@ export function CaseDetailScreen({ caseId, onBack }: CaseDetailScreenProps) {
   useEffect(() => {
     let cancelled = false
 
-    getCase(caseId)
-      .then((snapshot) => {
+    // The case and its queries load together: GET /cases says nothing about
+    // queries, so without the second call every "query raised" chip would
+    // vanish on reload even though the backend still holds the query. Losing
+    // that call costs only the chips, so it degrades to an empty set instead of
+    // failing the whole screen.
+    Promise.all([getCase(caseId), listQueries(caseId).catch(() => null)])
+      .then(([snapshot, queries]) => {
         if (cancelled) return
         setData(snapshot)
         setClassification(snapshot.case_classification as Classification)
+        setQueriedPaths(
+          new Set(queries?.queries.map((query) => query.field_path) ?? []),
+        )
       })
       .catch((err: unknown) => {
         if (!cancelled) {

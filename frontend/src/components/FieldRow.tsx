@@ -29,7 +29,7 @@ function ConfidenceBadge({ confidence }: ConfidenceBadgeProps) {
 interface FieldRowProps {
   fieldKey: string
   field: AnnotatedField
-  /** True once a query has been raised on this field in this session. */
+  /** True once a query exists on this field, including ones raised earlier. */
   hasQuery: boolean
   onRaiseQuery: () => void
 }
@@ -73,7 +73,7 @@ export function FieldRow({ fieldKey, field, hasQuery, onRaiseQuery }: FieldRowPr
 
           <div className="field-action">
             {hasQuery && (
-              <span className="query-chip" title="Raised in this session">
+              <span className="query-chip" title="A query is open on this field">
                 Query raised
               </span>
             )}
