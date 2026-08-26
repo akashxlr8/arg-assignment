@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { getCase } from './api/client'
+import { QueryModal } from './components/QueryModal'
+import type { QueryTarget } from './components/QueryModal'
 import { SectionCard } from './components/SectionCard'
 import { formatTimestamp } from './lib/format'
 import type { CaseSnapshot } from './types'
@@ -24,11 +26,18 @@ function orderedSectionKeys(sections: CaseSnapshot['sections']): string[] {
  * The reviewer screen: loads the merged case on mount and renders its
  * AI-extracted fields grouped by section, each with a confidence band and the
  * source reference it came from.
+ *
+ * It also owns the Raise Query flow — which field is being challenged, and which
+ * fields have been queried so far. Raised queries are tracked locally rather
+ * than refetched: the case response does not carry them, and the reviewer only
+ * needs to see that their own query landed.
  */
 function App() {
   const [data, setData] = useState<CaseSnapshot | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [queryTarget, setQueryTarget] = useState<QueryTarget | null>(null)
+  const [queriedPaths, setQueriedPaths] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     let cancelled = false
@@ -49,6 +58,20 @@ function App() {
     return () => {
       cancelled = true
     }
+  }, [])
+
+  const openQuery = useCallback(
+    (sectionKey: string, fieldKey: string) => {
+      const field = data?.sections[sectionKey]?.[fieldKey]
+      if (field) setQueryTarget({ sectionKey, fieldKey, field })
+    },
+    [data],
+  )
+
+  const closeQuery = useCallback(() => setQueryTarget(null), [])
+
+  const markQueried = useCallback((fieldPath: string) => {
+    setQueriedPaths((paths) => new Set(paths).add(fieldPath))
   }, [])
 
   return (
@@ -91,11 +114,22 @@ function App() {
                 key={sectionKey}
                 sectionKey={sectionKey}
                 fields={Object.entries(data.sections[sectionKey])}
+                queriedPaths={queriedPaths}
+                onRaiseQuery={openQuery}
               />
             ))}
           </div>
         )}
       </main>
+
+      {queryTarget && (
+        <QueryModal
+          caseId={data?.case_id ?? CASE_ID}
+          target={queryTarget}
+          onClose={closeQuery}
+          onCreated={markQueried}
+        />
+      )}
     </div>
   )
 }
